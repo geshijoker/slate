@@ -4,21 +4,27 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SLATE: Long-Horizon API Selection Benchmark</title>
-  <meta name="description" content="SLATE: A Large-Scale Benchmark for Long-Horizon API Selection in Enterprise E-commerce Tool Use.">
-  <meta property="og:title" content="SLATE: A Large-Scale Benchmark for Long-Horizon API Selection in Enterprise E-commerce Tool Use">
+  <meta name="description" content="SLATE: A Large-Scale Benchmark for <span style="white-space:nowrap">Long-Horizon</span> API Selection in E-commerce Tool Use. NeurIPS 2026 Workshop on Agentic AI Benchmarks and Applications for Enterprise Tasks.">
+  <meta property="og:title" content="SLATE: A Large-Scale Benchmark for Long-Horizon API Selection in E-commerce Tool Use">
+  <meta property="og:description" content="100 long-horizon e-commerce tasks over a ~1,000-tool library, a deterministic simulator, and end-to-end task-success evaluation. The best model completes only 5.0% of tasks.">
   <meta property="og:url" content="https://geshijoker.github.io/slate/">
   <meta property="og:type" content="website">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #ffffff;
       --fg: #1f2328;
       --muted: #59636e;
       --accent: #2f5bd3;
+      --accent-soft: #e8eefc;
+      --good: #1a7f4b;
       --card: #f6f8fa;
       --border: #d1d9e0;
+      --cell: #d8dee6;
+      --cell-hi: #2f5bd3;
+      --cell-path: #e8590c;
     }
     @media (prefers-color-scheme: dark) {
       :root {
@@ -26,8 +32,13 @@
         --fg: #e6edf3;
         --muted: #9198a1;
         --accent: #6e9bff;
+        --accent-soft: #17233f;
+        --good: #3fb97a;
         --card: #161b22;
         --border: #30363d;
+        --cell: #2a313b;
+        --cell-hi: #6e9bff;
+        --cell-path: #ff8a3d;
       }
     }
     * { box-sizing: border-box; }
@@ -38,64 +49,342 @@
       font-family: "Inter", system-ui, -apple-system, sans-serif;
       line-height: 1.6;
     }
-    main { max-width: 860px; margin: 0 auto; padding: 64px 16px 80px; }
+    main { max-width: 980px; margin: 0 auto; padding: 56px 16px 72px; }
+    a { color: var(--accent); }
     header { text-align: center; }
-    h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.2; margin: 0 0 8px; }
-    h1 .name { color: var(--accent); }
-    .subtitle { font-size: clamp(1.05rem, 2.2vw, 1.3rem); color: var(--muted); margin: 0 0 24px; }
-    .authors { margin: 0 0 4px; }
-    .venue { font-weight: 600; margin: 8px 0 28px; }
+    h1 { font-size: clamp(1.5rem, 4vw, 2.4rem); line-height: 1.2; margin: 0 0 6px; text-wrap: balance; }
+    h1 .name { color: var(--accent); font-family: "JetBrains Mono", monospace; letter-spacing: 0.02em; }
+    .subtitle { font-size: clamp(1.05rem, 2.2vw, 1.3rem); color: var(--muted); margin: 0 0 22px; }
+    .authors { font-size: 1.05rem; margin: 0 0 4px; }
+    .authors span { white-space: nowrap; margin: 0 6px; }
+    .affil { color: var(--muted); margin: 0; font-size: 0.95rem; }
+    .affil span { margin: 0 8px; white-space: nowrap; }
+    .note { color: var(--muted); font-size: 0.85rem; margin: 4px 0 0; }
+    .venue {
+      display: inline-block; margin: 16px 0 24px; padding: 4px 14px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 0.92rem;
+    }
     .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
     .btn {
-      display: inline-block; padding: 8px 18px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 7px; padding: 8px 18px; border-radius: 999px;
       background: var(--fg); color: var(--bg); text-decoration: none; font-weight: 500;
     }
-    .btn.soon { opacity: .45; pointer-events: none; }
-    section { margin-top: 56px; }
-    h2 { font-size: 1.4rem; text-align: center; margin: 0 0 16px; }
-    .notice {
-      margin-top: 40px; padding: 14px 18px; border: 1px dashed var(--border);
-      border-radius: 10px; text-align: center; color: var(--muted);
+    .btn svg { width: 17px; height: 17px; fill: currentColor; }
+    .btn.soon { opacity: .4; pointer-events: none; }
+    section { margin-top: 64px; }
+    h2 { font-size: 1.45rem; text-align: center; margin: 0 0 20px; }
+    .lead { text-align: center; color: var(--muted); max-width: 720px; margin: -8px auto 24px; }
+
+    /* Teaser */
+    .teaser { display: grid; grid-template-columns: 1fr auto 1.15fr auto 1.25fr auto 1fr; gap: 10px; align-items: stretch; }
+    .stage { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .stage h3 { margin: 0 0 4px; font-size: 0.95rem; }
+    .stage .step { font-size: 0.72rem; font-weight: 700; color: var(--accent); letter-spacing: 0.06em; text-transform: uppercase; }
+    .stage p { margin: 6px 0 0; font-size: 0.82rem; color: var(--muted); line-height: 1.45; }
+    .arrow { display: flex; align-items: center; color: var(--muted); font-size: 1.3rem; }
+    .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+    .chip { font-size: 0.68rem; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); }
+    .tree { font-family: "JetBrains Mono", monospace; font-size: 0.7rem; margin-top: 8px; line-height: 1.55; }
+    .tree .g { color: var(--fg); font-weight: 500; }
+    .tree .s { color: var(--muted); padding-left: 12px; }
+    #toolgrid { width: 100%; height: auto; display: block; margin-top: 8px; }
+    .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.68rem; color: var(--muted); margin-top: 6px; }
+    .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+    .verdict { margin-top: 10px; font-size: 0.78rem; padding: 6px 8px; border-radius: 8px; background: var(--bg); border: 1px dashed var(--border); }
+    .verdict b { color: var(--good); }
+    @media (max-width: 760px) {
+      .teaser { grid-template-columns: 1fr; }
+      .arrow { justify-content: center; transform: rotate(90deg); height: 18px; }
     }
+
+    /* Stats */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; text-align: center; }
+    .stat .v { font-size: 1.8rem; font-weight: 700; color: var(--accent); line-height: 1.1; }
+    .stat .k { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+
+    .abstract { max-width: 800px; margin: 0 auto; text-align: justify; hyphens: auto; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: var(--card); font-weight: 600; white-space: normal; vertical-align: bottom; line-height: 1.3; }
+    tr:last-child td { border-bottom: none; }
+    td.c, th.c { text-align: center; }
+    tr.ours td { background: var(--accent-soft); font-weight: 600; }
+    .yes { color: var(--good); font-weight: 700; }
+    .no { color: var(--muted); }
+    .bar { display: flex; align-items: center; gap: 8px; min-width: 170px; }
+    .bar .track { flex: 1; height: 8px; border-radius: 4px; background: var(--card); border: 1px solid var(--border); overflow: hidden; }
+    .bar .fill { height: 100%; background: var(--accent); border-radius: 4px; }
+    .bar .num { font-family: "JetBrains Mono", monospace; font-size: 0.8rem; min-width: 74px; text-align: right; }
+    .best .num { font-weight: 700; color: var(--accent); }
+    .tag { font-size: 0.7rem; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+    .caption { font-size: 0.85rem; color: var(--muted); margin-top: 10px; text-align: center; }
+
+    /* Media */
+    .media { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; max-width: 720px; margin: 0 auto; }
+    .placeholder {
+      aspect-ratio: 16 / 9; border: 1px dashed var(--border); border-radius: 12px; display: flex;
+      flex-direction: column; align-items: center; justify-content: center; color: var(--muted); background: var(--card);
+    }
+    .placeholder b { color: var(--fg); }
+
     pre {
-      background: var(--card); border: 1px solid var(--border); border-radius: 8px;
-      padding: 16px; overflow-x: auto; font-size: .85rem;
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px; overflow-x: auto; font-size: 0.82rem; font-family: "JetBrains Mono", monospace; margin: 0;
     }
-    footer { margin-top: 64px; text-align: center; color: var(--muted); font-size: .85rem; }
+    .bib { position: relative; }
+    .copy {
+      position: absolute; top: 10px; right: 10px; border: 1px solid var(--border); background: var(--bg);
+      color: var(--fg); border-radius: 8px; padding: 4px 10px; font: inherit; font-size: 0.8rem; cursor: pointer;
+    }
+    footer { margin-top: 64px; text-align: center; color: var(--muted); font-size: 0.85rem; }
   </style>
 </head>
 <body>
   <main>
     <header>
-      <h1><span class="name">SLATE</span></h1>
-      <p class="subtitle">A Large-Scale Benchmark for Long-Horizon API Selection in Enterprise E-commerce Tool Use</p>
-      <p class="authors">Authors coming soon</p>
-      <p class="venue">NeurIPS 2026</p>
+      <h1><span class="name">SLATE</span>: A Large-Scale Benchmark for Long-Horizon API Selection in E-commerce Tool Use</h1>
+      <p class="authors">
+        <span>Rongzhe Wei<sup>1*</sup></span>
+        <span>Ge Shi<sup>1*</sup></span>
+        <span>Min Cheng<sup>1</sup></span>
+        <span>Sarthak Ghosh<sup>1</sup></span>
+        <span>Vaibhav Gorde<sup>1</sup></span>
+        <span>Leman Akoglu<sup>1</sup></span>
+        <span>Pan Li<sup>2</sup></span>
+        <span>Na Zhang<sup>1</sup></span>
+      </p>
+      <p class="affil"><span><sup>1</sup>Amazon</span><span><sup>2</sup>Georgia Institute of Technology</span></p>
+      <p class="note"><sup>*</sup>Equal contribution</p>
+      <div class="venue">NeurIPS 2026 Workshop on Agentic AI Benchmarks and Applications for Enterprise Tasks</div>
       <div class="links">
-        <a class="btn soon" href="#">Paper</a>
-        <a class="btn soon" href="#">Code</a>
-        <a class="btn soon" href="#">Dataset</a>
-        <a class="btn soon" href="#">Leaderboard</a>
+        <a class="btn" href="https://arxiv.org/abs/2611.03982">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm-1 7V3.5L18.5 9z"/></svg>arXiv</a>
+        <a class="btn" href="https://arxiv.org/pdf/2611.03982">
+          <svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5zm7-18-5.5 5.5 1.4 1.4L11 5.8V16h2V5.8l3.1 3.1 1.4-1.4z" transform="rotate(180 12 12)"/></svg>PDF</a>
+        <a class="btn" href="https://github.com/amazon-science/slate">
+          <svg viewBox="0 0 24 24"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>Code &amp; Data</a>
+        <a class="btn soon" href="#media">
+          <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Video (soon)</a>
+        <a class="btn soon" href="#media">
+          <svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zm8 14h2v3h-2zM7 21h10v1H7z"/></svg>Slides (soon)</a>
       </div>
-      <div class="notice">Code, data and full project details will be released here soon.</div>
     </header>
 
-    <section>
-      <h2>Abstract</h2>
-      <p>Coming soon.</p>
+    <section aria-labelledby="overview">
+      <h2 id="overview">Overview</h2>
+      <p class="lead">Each SLATE task asks an agent to carry out a long e-commerce procedure by picking the right API at every step from a library of about 1,000 tools, judged only by whether the whole task succeeds.</p>
+      <div class="teaser">
+        <div class="stage">
+          <div class="step">1 · Query</div>
+          <h3>Buyer or seller request</h3>
+          <p>Natural-language tasks written with domain experts across 11 categories.</p>
+          <div class="chips">
+            <span class="chip">Pricing changes</span><span class="chip">Returns</span>
+            <span class="chip">Promotions</span><span class="chip">Fulfillment</span><span class="chip">+7</span>
+          </div>
+        </div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="stage">
+          <div class="step">2 · Plan</div>
+          <h3>Hierarchical procedure</h3>
+          <p>Goals decomposed into 7–14 substeps, independently of any toolset.</p>
+          <div class="tree" aria-hidden="true">
+            <div class="g">goal 1</div><div class="s">├ substep 1.1</div><div class="s">└ substep 1.2</div>
+            <div class="g">goal 2</div><div class="s">├ substep 2.1</div><div class="s">└ …</div>
+          </div>
+        </div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="stage">
+          <div class="step">3 · Select</div>
+          <h3>Pick from ~1,000 tools</h3>
+          <svg id="toolgrid" viewBox="0 0 400 160" role="img" aria-label="Grid of 1,000 tools: 417 used by tasks, 583 distractors, with one task's selected tools highlighted"></svg>
+          <div class="legend">
+            <span><i style="background:var(--cell-hi)"></i>417 task tools</span>
+            <span><i style="background:var(--cell)"></i>583 distractors</span>
+            <span><i style="background:var(--cell-path)"></i>one task's calls</span>
+          </div>
+        </div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="stage">
+          <div class="step">4 · Execute &amp; score</div>
+          <h3>Deterministic simulator</h3>
+          <p>Matching calls return recorded outputs; other calls get a default response.</p>
+          <div class="verdict"><b>Task success</b> only when every reference outcome is reached, so any valid trajectory counts.</div>
+        </div>
+      </div>
     </section>
 
-    <section>
-      <h2>BibTeX</h2>
-      <pre><code>@inproceedings{slate2026,
-  title     = {SLATE: A Large-Scale Benchmark for Long-Horizon API Selection in Enterprise E-commerce Tool Use},
-  author    = {TBD},
-  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
-  year      = {2026}
+    <section aria-labelledby="stats">
+      <h2 id="stats">SLATE at a glance</h2>
+      <div class="stats">
+        <div class="stat"><div class="v">100</div><div class="k">long-horizon tasks</div></div>
+        <div class="stat"><div class="v">1,000</div><div class="k">tools in the library</div></div>
+        <div class="stat"><div class="v">10.8</div><div class="k">substeps per task <span style="white-space:nowrap">(7–14)</span></div></div>
+        <div class="stat"><div class="v">11</div><div class="k">buyer &amp; seller categories</div></div>
+        <div class="stat"><div class="v">5.0%</div><div class="k">best task success</div></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="abstract">
+      <h2 id="abstract">Abstract</h2>
+      <p class="abstract">Enterprises increasingly want LLM agents to automate standard operating procedures over their software stacks&mdash;mapping each step of a procedure to the right call among thousands of internal APIs, without hand-authored step-to-API mappings. The core difficulty is <em>API selection at scale</em>: choosing and composing the correct tools over a long horizon, judged only by whether the overall task succeeds. Current tool-use benchmarks do not test this regime&mdash;they expose only a handful of tools, evaluate single-step invocation, or grade multi-step behavior with subjective LLM-as-a-judge scores that penalize valid alternative trajectories. We introduce SLATE (<b>S</b>ynthetic <b>L</b>arge-scale <b>A</b>PI <b>T</b>oolkit for <b>E</b>-commerce), a large-scale benchmark that tests large-toolset, long-horizon API selection in a realistic enterprise domain. SLATE couples (i) queries decomposed into hierarchical, tool-grounded procedures over a ~1,000-tool e-commerce library, (ii) a deterministic, context-aware simulator that returns recorded outputs for matching calls and default responses otherwise, and (iii) an end-to-end task-success metric&mdash;a task succeeds when it reaches every reference outcome&mdash;that credits diverse-but-valid trajectories while remaining fully automatic and reproducible. Experiments with six open decision models and the language models they are built on, from 3B to 12B parameters, show that even the best model completes only 5.0% of the tasks, establishing SLATE as a challenging testbed for reliable enterprise tool use. We release SLATE, its simulator, and the evaluation harness.</p>
+    </section>
+
+    <section aria-labelledby="compare">
+      <h2 id="compare">How SLATE compares</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Benchmark</th><th class="c">Large tool space (~1,000)</th><th class="c">Long horizon (10+ steps)</th><th class="c">Deterministic outcomes</th><th class="c">End-to-end evaluation</th></tr>
+          </thead>
+          <tbody id="cmp"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="results">
+      <h2 id="results">Results</h2>
+      <p class="lead">Six open decision models and their backbone LLMs (3B–12B), mean ± std over three option orders. Step-wise accuracy reaches 75%, yet no model finishes more than 5% of tasks end to end.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Model</th><th>Type</th><th>Task success (%)</th><th>Step-wise accuracy (%)</th></tr></thead>
+          <tbody id="res"></tbody>
+        </table>
+      </div>
+      <p class="caption">Task-success bars are scaled to 10%; step-wise accuracy bars to 100%. Each decision model is trained from the backbone listed above it.</p>
+    </section>
+
+    <section aria-labelledby="cats">
+      <h2 id="cats">Results by task category</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>User</th><th>Category</th><th class="c">Tasks</th><th class="c">Substeps / task</th><th class="c">Mean step-wise acc.</th><th class="c">Best step-wise acc.</th><th class="c">Best task success</th></tr></thead>
+          <tbody id="cat"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="media" aria-labelledby="media-h">
+      <h2 id="media-h">Video &amp; slides</h2>
+      <div class="media">
+        <div class="placeholder"><b>Video</b><span>Coming soon</span></div>
+        <div class="placeholder"><b>Slides</b><span>Coming soon</span></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="cite">
+      <h2 id="cite">Citation</h2>
+      <div class="bib">
+        <button class="copy" type="button" id="copybib">Copy</button>
+        <pre><code id="bibtex">@misc{wei2026slatelargescalebenchmarklonghorizon,
+      title={SLATE: A Large-Scale Benchmark for Long-Horizon API Selection in E-commerce Tool Use},
+      author={Rongzhe Wei and Ge Shi and Min Cheng and Sarthak Ghosh and Vaibhav Gorde and Leman Akoglu and Pan Li and Na Zhang},
+      year={2026},
+      eprint={2611.03982},
+      archivePrefix={arXiv},
+      primaryClass={cs.CL},
+      url={https://arxiv.org/abs/2611.03982},
 }</code></pre>
+      </div>
     </section>
 
-    <footer>&copy; 2026 SLATE authors</footer>
+    <footer>&copy; 2026 SLATE authors &middot; <a href="https://github.com/amazon-science/slate">github.com/amazon-science/slate</a></footer>
   </main>
+
+  <script>
+    // Tool-library grid: 1,000 cells (40 x 25), 417 task tools, 583 distractors,
+    // plus the 11 calls of one illustrative task. Seeded so the picture is stable.
+    (function () {
+      const svg = document.getElementById("toolgrid");
+      const cols = 40, rows = 25, cell = 10, gap = 1.6;
+      svg.setAttribute("viewBox", `0 0 ${cols * cell} ${rows * cell}`);
+      let seed = 7;
+      const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const idx = [...Array(cols * rows).keys()];
+      for (let i = idx.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [idx[i], idx[j]] = [idx[j], idx[i]];
+      }
+      const relevant = new Set(idx.slice(0, 417));
+      const path = new Set(idx.slice(0, 11));
+      const ns = "http://www.w3.org/2000/svg";
+      for (let k = 0; k < cols * rows; k++) {
+        const r = document.createElementNS(ns, "rect");
+        r.setAttribute("x", (k % cols) * cell + gap / 2);
+        r.setAttribute("y", Math.floor(k / cols) * cell + gap / 2);
+        r.setAttribute("width", cell - gap);
+        r.setAttribute("height", cell - gap);
+        r.setAttribute("rx", 1.5);
+        r.setAttribute("fill", path.has(k) ? "var(--cell-path)" : relevant.has(k) ? "var(--cell-hi)" : "var(--cell)");
+        if (relevant.has(k) && !path.has(k)) r.setAttribute("opacity", "0.55");
+        svg.appendChild(r);
+      }
+    })();
+
+    // Benchmark comparison (Table 1 of the paper).
+    const CMP = [
+      ["SLATE (ours)", 1, 1, 1, 1],
+      ["TRAJECT-Bench", 1, 1, 1, 0], ["Toolathlon", 0, 1, 1, 1], ["ToolLLM", 1, 0, 1, 0],
+      ["Gorilla", 1, 0, 1, 0], ["UltraTool", 1, 0, 0, 0], ["τ-bench", 0, 1, 0, 1],
+      ["τ²-Bench", 0, 1, 1, 1], ["AppWorld", 0, 1, 1, 1], ["ACEBench", 1, 0, 1, 0],
+      ["HammerBench", 1, 0, 1, 1], ["ToolSandbox", 0, 1, 0, 1], ["BFCL", 0, 0, 1, 1],
+      ["SOP-Bench", 0, 1, 1, 1], ["MetaTool", 0, 0, 0, 0], ["API-Bank", 1, 0, 1, 1],
+    ];
+    document.getElementById("cmp").innerHTML = CMP.map((r, i) =>
+      `<tr${i === 0 ? ' class="ours"' : ""}><td>${r[0]}</td>` +
+      r.slice(1).map(v => `<td class="c ${v ? "yes" : "no"}">${v ? "✓" : "✗"}</td>`).join("") + "</tr>"
+    ).join("");
+
+    // Model results (Table 2): [name, type, task mean, task std, step mean, step std]
+    const RES = [
+      ["SmolLM3-3B (APO)", "Backbone", 0.0, 0.0, 36.6, 0.2], ["Jevify-SmolLM3-3B", "Decision", 0.3, 0.5, 52.3, 0.3],
+      ["Qwen3-4B", "Backbone", 3.3, 0.5, 65.7, 0.6], ["AgentDecision-4B", "Decision", 4.3, 0.5, 72.3, 0.2],
+      ["Gemma-4-E4B-it", "Backbone", 1.7, 0.5, 64.4, 0.3], ["Strands-Decider-E4B", "Decision", 0.0, 0.0, 44.1, 0.5],
+      ["Tulu-3-8B-DPO", "Backbone", 0.3, 0.5, 42.0, 0.6], ["Jevify-Tulu-3-8B", "Decision", 1.0, 0.8, 56.1, 0.4],
+      ["Qwen3.5-9B", "Backbone", 2.7, 0.9, 67.7, 1.3], ["OpenJev-Flash-9B", "Decision", 4.7, 1.2, 74.8, 0.8],
+      ["Gemma-4-12B-it", "Backbone", 5.0, 0.8, 74.4, 0.3], ["Strands-Decider-12B", "Decision", 1.0, 0.8, 56.6, 0.9],
+    ];
+    const bestTask = Math.max(...RES.map(r => r[2])), bestStep = Math.max(...RES.map(r => r[4]));
+    const bar = (m, s, max, best) =>
+      `<div class="bar${best ? " best" : ""}"><div class="track"><div class="fill" style="width:${Math.min(100, m / max * 100)}%"></div></div>` +
+      `<span class="num">${m.toFixed(1)} ± ${s.toFixed(1)}</span></div>`;
+    document.getElementById("res").innerHTML = RES.map(r =>
+      `<tr><td>${r[0]}</td><td><span class="tag">${r[1]}</span></td>` +
+      `<td>${bar(r[2], r[3], 10, r[2] === bestTask)}</td><td>${bar(r[4], r[5], 100, r[4] === bestStep)}</td></tr>`
+    ).join("");
+
+    // Per-category results (appendix table).
+    const CAT = [
+      ["Buyer", "Gifts & Discount Codes", 6, 11.3, 66.7, 83.3, 22.2],
+      ["Buyer", "Order & Delivery Changes", 7, 9.9, 52.4, 71.0, 9.5],
+      ["Buyer", "Pre-purchase Product Questions", 11, 10.1, 53.8, 70.6, 3.0],
+      ["Buyer", "Product Search & Comparison", 12, 10.3, 59.7, 75.8, 8.3],
+      ["Buyer", "Subscriptions & Returns", 8, 10.2, 60.3, 80.5, 8.3],
+      ["Seller", "Customer Questions & Reviews", 8, 10.5, 49.5, 74.6, 4.2],
+      ["Seller", "Fulfillment & Shipping", 13, 12.2, 56.7, 74.7, 5.1],
+      ["Seller", "Inventory & Sales Analytics", 10, 10.4, 59.3, 73.4, 6.7],
+      ["Seller", "Pricing Changes", 11, 11.5, 64.6, 79.3, 9.1],
+      ["Seller", "Product Information Updates", 8, 10.5, 58.0, 80.6, 16.7],
+      ["Seller", "Promotions", 6, 11.8, 69.4, 86.9, 11.1],
+    ];
+    const esc = s => s.replace(/&/g, "&amp;");
+    document.getElementById("cat").innerHTML = CAT.map(r =>
+      `<tr><td>${r[0]}</td><td>${esc(r[1])}</td><td class="c">${r[2]}</td><td class="c">${r[3].toFixed(1)}</td>` +
+      `<td class="c">${r[4].toFixed(1)}</td><td class="c">${r[5].toFixed(1)}</td><td class="c">${r[6].toFixed(1)}</td></tr>`
+    ).join("");
+
+    // Copy BibTeX.
+    document.getElementById("copybib").addEventListener("click", function () {
+      const btn = this;
+      navigator.clipboard.writeText(document.getElementById("bibtex").textContent).then(() => {
+        btn.textContent = "Copied!";
+        setTimeout(() => (btn.textContent = "Copy"), 1500);
+      });
+    });
+  </script>
 </body>
 </html>
